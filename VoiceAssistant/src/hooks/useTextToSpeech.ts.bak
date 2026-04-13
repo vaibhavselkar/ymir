@@ -1,0 +1,127 @@
+// expo-speech wrapper (native) + Web Speech API (web)
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import * as Speech from 'expo-speech';
+
+export type VoiceOption = { id: string; name: string; language: string };
+
+let selectedVoiceId: string | null = null;
+
+export const setSelectedVoice = (id: string) => { selectedVoiceId = id; };
+export const getSelectedVoice = () => selectedVoiceId;
+
+const getSynth = (): any | null => (globalThis as any).speechSynthesis ?? null;
+
+// Feminine voice name fragments, checked in order of preference
+const FEMININE_NAMES = [
+  'Moira',  // Chrome — best natural female voice
+  'Microsoft Hazel',           // Windows — British female
+  'Microsoft Jenny',           // Windows 11
+  'Microsoft Zira',            // Windows 10
+  'Google US English',
+  'Samantha', 'Karen', 'Moira', 'Tessa',
+  'Fiona', 'Victoria', 'Allison', 'Susan', 'Zoe', 'Ava', 'Kate',
+];
+
+export const initDefaultVoice = () => {
+  const synth = getSynth();
+  if (!synth) return;
+  const voices: any[] = synth.getVoices();
+  if (!voices.length) return;
+
+  // 1. Try explicit feminine name matches
+  for (const pref of FEMININE_NAMES) {
+    const match = voices.find(v => v.name.includes(pref) && v.lang.startsWith('en'));
+    if (match) { selectedVoiceId = match.voiceURI || match.name; return; }
+  }
+  // 2. Any English voice with "female" in the name
+  const byKeyword = voices.find(v => v.lang.startsWith('en') && /female|woman/i.test(v.name));
+  if (byKeyword) { selectedVoiceId = byKeyword.voiceURI || byKeyword.name; return; }
+  // 3. First English voice as last resort
+  const first = voices.find(v => v.lang.startsWith('en'));
+  if (first) selectedVoiceId = first.voiceURI || first.name;
+};
+
+// Speak using Web Speech API directly on web for reliable voice selection
+const speakWeb = (text: string, onDone?: () => void) => {
+  const synth = getSynth();
+  if (!synth) { onDone?.(); return; }
+
+  synth.cancel(); // stop any current speech
+
+  const utter = new (globalThis as any).SpeechSynthesisUtterance(text);
+  utter.lang = 'en-GB';
+  utter.rate = 0.79;
+  utter.pitch = 5; // higher pitch = more feminine
+
+  if (selectedVoiceId) {
+    const voices: any[] = synth.getVoices();
+    const voice = voices.find(v => v.voiceURI === selectedVoiceId || v.name === selectedVoiceId);
+    if (voice) utter.voice = voice;
+  }
+
+  utter.onend = () => onDone?.();
+  utter.onerror = () => onDone?.();
+
+  synth.speak(utter);
+};
+
+export const useTextToSpeech = () => {
+  const speak = useCallback((text: string, onDone?: () => void) => {
+    try {
+      if (Platform.OS === 'web') {
+        speakWeb(text, onDone);
+      } else {
+        const options: Speech.SpeechOptions = {
+          language: 'en-US',
+          rate: 0.95,
+          pitch: 1.1,
+          onDone: () => onDone?.(),
+          onError: () => onDone?.(),
+        };
+        if (selectedVoiceId) options.voice = selectedVoiceId;
+        Speech.speak(text, options);
+      }
+    } catch (error) {
+      console.error('Failed to speak:', error);
+      onDone?.();
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    try {
+      if (Platform.OS === 'web') {
+        getSynth()?.cancel();
+      } else {
+        Speech.stop();
+      }
+    } catch {}
+  }, []);
+
+  return { speak, stop };
+};
+
+export const useAvailableVoices = () => {
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
+
+  useEffect(() => {
+    const load = () => {
+      const synth = getSynth();
+      if (!synth) return;
+      const raw: any[] = synth.getVoices();
+      const english = raw
+        .filter(v => v.lang.startsWith('en'))
+        .map(v => ({ id: v.voiceURI || v.name, name: v.name, language: v.lang }));
+      if (english.length > 0) {
+        setVoices(english);
+        if (!selectedVoiceId) initDefaultVoice();
+      }
+    };
+
+    load();
+    const synth = getSynth();
+    if (synth) synth.onvoiceschanged = load;
+  }, []);
+
+  return voices;
+};
