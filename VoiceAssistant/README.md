@@ -1,180 +1,121 @@
-# Aria Voice Assistant
+# Aria — Voice Assistant
 
-A cross-platform voice assistant built with React Native and Expo that helps you manage Google Calendar, Sheets, and Docs using natural voice commands.
+A cross-platform voice assistant built with React Native and Expo. Talk to your Google Workspace — create calendar events, update spreadsheets, and write docs using natural voice commands, all powered by Gemini AI.
 
 ## Features
 
-- **Voice Commands**: Natural language interface for managing your Google Workspace
-- **Calendar Management**: Create and manage events with voice commands
-- **Spreadsheet Updates**: Add data to Google Sheets using voice
-- **Document Creation**: Create Google Docs with voice input
-- **Google Authentication**: Secure sign-in with Google OAuth
-- **AI-Powered**: Uses Google Gemini with function calling for intelligent responses
-- **Cross-Platform**: Works on iOS, Android, and web
+- **Voice Interface** — speak naturally, get things done
+- **Google Calendar** — create and query events by voice
+- **Google Sheets** — append data to spreadsheets
+- **Google Docs** — create documents on the fly
+- **AI-Powered** — Gemini function calling understands your intent
+- **Fast Transcription** — Groq (Llama 3) for low-latency speech-to-text
+- **Text-to-Speech** — ElevenLabs for natural responses
+- **Google Sign-In** — secure OAuth authentication
+- **Cross-Platform** — iOS, Android, and Web
 
 ## Tech Stack
 
-- **Frontend**: React Native with Expo
-- **State Management**: Zustand
-- **Navigation**: React Navigation
-- **AI**: Google Gemini API with function calling
-- **Voice**: Expo Speech and Audio for text-to-speech and speech-to-text
-- **Authentication**: Google OAuth with Expo Google Authentication
-- **Database**: Supabase for user preferences and usage statistics
-- **Google APIs**: Calendar, Sheets, and Docs APIs
+| Layer | Technology |
+|---|---|
+| Framework | React Native + Expo 55 |
+| AI | Google Gemini (function calling) |
+| Transcription | Groq API (Llama 3) |
+| TTS | ElevenLabs + Expo Speech |
+| Auth | Google OAuth (`expo-auth-session`) |
+| Database | Supabase |
+| State | Zustand |
+| Navigation | React Navigation |
 
-## Installation
+## Getting Started
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
-- Expo CLI
-- Google Cloud project with enabled APIs
+- Node.js 18+
+- Expo CLI (`npm i -g expo-cli`)
+- Google Cloud project with Calendar, Sheets, and Docs APIs enabled
 - Supabase project
 
-### Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd VoiceAssistant
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Environment Configuration**
-   
-   Copy `.env.example` to `.env` and fill in your credentials:
-   ```bash
-   cp .env.example .env
-   ```
-
-   Required environment variables:
-   ```
-   GEMINI_API_KEY=your_gemini_api_key
-   GOOGLE_CLIENT_ID=your_google_client_id
-   GOOGLE_ANDROID_CLIENT_ID=your_android_client_id
-   GOOGLE_IOS_CLIENT_ID=your_ios_client_id
-   SUPABASE_URL=your_supabase_url
-   SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
-
-4. **Database Setup**
-   
-   Run the SQL schema in your Supabase database:
-   ```sql
-   -- Execute the contents of database/schema.sql in your Supabase SQL editor
-   ```
-
-5. **Google Cloud Setup**
-   
-   - Enable the following APIs in your Google Cloud Console:
-     - Google Calendar API
-     - Google Sheets API
-     - Google Docs API
-     - Google Speech-to-Text API (optional, for production)
-   
-   - Create OAuth 2.0 credentials for your application
-   - Add the redirect URIs for your platforms
-
-## Usage
-
-### Development
+### 1. Clone and install
 
 ```bash
-# Start the development server
-npm run start
+git clone https://github.com/vaibhavselkar/ymir.git
+cd ymir/VoiceAssistant
+npm install
+```
 
-# Run on iOS simulator
+### 2. Configure environment
+
+Create a `.env` file in `VoiceAssistant/`:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=your_supabase_url
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+GOOGLE_OAUTH_CLIENT_ID_IOS=your_ios_client_id
+GOOGLE_OAUTH_CLIENT_ID_ANDROID=your_android_client_id
+GOOGLE_OAUTH_CLIENT_ID_WEB=your_web_client_id
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
+```
+
+### 3. Set up the database
+
+Run [database/schema.sql](database/schema.sql) in your Supabase SQL editor.
+
+### 4. Run the app
+
+```bash
+# Development server
+npm start
+
+# iOS simulator
 npm run ios
 
-# Run on Android emulator
+# Android emulator
 npm run android
 
-# Run on web
+# Web (also used for Vercel deployment)
 npm run web
 ```
 
-### Voice Commands
+## Deployment (Vercel)
 
-The assistant supports natural language commands such as:
+| Setting | Value |
+|---|---|
+| Root Directory | `VoiceAssistant` |
+| Build Command | `npx expo export -p web` |
+| Output Directory | `dist` |
 
-- "Create a meeting tomorrow at 3pm called team sync"
-- "Add John Doe's contact to my spreadsheet"
-- "Create a document about project requirements"
-- "What's on my calendar for next week?"
+Add all env vars from your `.env` file to Vercel's environment variables.
+
+## Voice Commands
+
+```
+"Schedule a team sync tomorrow at 3pm"
+"Add Jane's details to my contacts sheet"
+"Create a doc about the Q3 roadmap"
+"What meetings do I have on Friday?"
+```
 
 ## Project Structure
 
 ```
 VoiceAssistant/
 ├── src/
-│   ├── auth/              # Google authentication
-│   ├── components/        # Reusable UI components
-│   ├── hooks/            # Custom React hooks
-│   ├── screens/          # Main application screens
-│   ├── services/         # API service classes
-│   ├── store/            # Zustand state management
-│   ├── utils/            # Utility functions and types
-│   └── utils/
-├── database/             # Database schema
-├── assets/               # Static assets
-├── .env                  # Environment variables
-└── app.json             # Expo configuration
+│   ├── auth/          # Google OAuth helpers
+│   ├── components/    # MicButton, StatusOrb, ActionLog
+│   ├── hooks/         # useVoiceRecorder, useTextToSpeech
+│   ├── screens/       # LoginScreen, VoiceScreen
+│   ├── services/      # CalendarService, SheetsService, DocsService, GeminiService
+│   ├── store/         # Zustand store
+│   └── utils/         # env, types, storage, supabaseClient
+├── database/          # Supabase schema
+├── assets/            # App icons and splash
+├── app.config.js      # Expo dynamic config
+└── .env               # Local secrets (gitignored)
 ```
 
-## API Integration
-
-### Google APIs
-
-The application integrates with the following Google APIs:
-
-1. **Google Calendar API**: For creating and managing calendar events
-2. **Google Sheets API**: For appending data to spreadsheets
-3. **Google Docs API**: For creating documents
-4. **Google Speech-to-Text API**: For converting speech to text (optional)
-
-### Gemini AI
-
-The application uses Google Gemini with function calling to:
-- Understand user intent from natural language
-- Generate appropriate responses
-- Determine which Google API to call
-- Format responses for speech synthesis
-
-## Security
-
-- All API keys are stored in environment variables
-- Google OAuth provides secure authentication
-- Supabase Row Level Security (RLS) ensures data isolation
-- HTTPS is used for all API communications
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
 ## License
 
-This project is licensed under the MIT License.
-
-## Support
-
-For support and questions:
-- Check the [Issues](https://github.com/your-repo/aria-voice-assistant/issues) section
-- Create a new issue for bugs or feature requests
-- Join our Discord community (link to be added)
-
-## Contributing
-
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT
